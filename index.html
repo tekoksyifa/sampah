@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi TarikSampah</title>
+    <style>
+        /* Desain Tampilan (CSS) */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1, h2, h3 { text-align: center; color: #2c3e50; }
+        .hidden { display: none; }
+        
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 5px;
+            background-color: #27ae60;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background-color: #2ecc71; }
+        .btn-secondary { background-color: #7f8c8d; }
+        .btn-secondary:hover { background-color: #95a5a6; }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        
+        .card {
+            border-left: 5px solid #e74c3c; /* Merah = Menunggu */
+            background: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+        .card.selesai { border-left-color: #27ae60; } /* Hijau = Selesai */
+        .status-badge {
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        .selesai .status-badge { color: #27ae60; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>♻️ TarikSampah</h1>
+
+    <div id="home-view">
+        <h3>Masuk Sebagai:</h3>
+        <button onclick="pilihMenu('warga')">Warga (Minta Penjemputan)</button>
+        <button onclick="pilihMenu('pengepul')" class="btn-secondary">Pengepul (Lihat Permintaan)</button>
+    </div>
+
+    <div id="warga-view" class="hidden">
+        <h2>Formulir Penjemputan</h2>
+        <label>Jenis Sampah:</label>
+        <select id="jenisSampah">
+            <option value="Kardus">Kardus</option>
+            <option value="Plastik">Botol Plastik</option>
+            <option value="Besi">Besi / Logam</option>
+        </select>
+
+        <label>Perkiraan Berat (kg):</label>
+        <input type="number" id="beratSampah" placeholder="Contoh: 5">
+
+        <label>Alamat Rumah:</label>
+        <textarea id="alamatRumah" rows="3" placeholder="Masukkan alamat lengkap..."></textarea>
+
+        <button onclick="kirimPermintaan()">Kirim Permintaan</button>
+        <button onclick="pilihMenu('home')" class="btn-secondary">⬅ Kembali</button>
+    </div>
+
+    <div id="pengepul-view" class="hidden">
+        <h2>Daftar Permintaan Warga</h2>
+        <div id="daftarPermintaan">
+            </div>
+        <button onclick="pilihMenu('home')" class="btn-secondary">⬅ Kembali</button>
+    </div>
+</div>
+
+<script>
+    // Logika Aplikasi (JavaScript)
+
+    // 1. Inisialisasi Database Sederhana (localStorage)
+    let databasePermintaan = JSON.parse(localStorage.getItem('dataSampah')) || [];
+
+    // Fungsi Navigasi antar Menu
+    function pilihMenu(menu) {
+        document.getElementById('home-view').classList.add('hidden');
+        document.getElementById('warga-view').classList.add('hidden');
+        document.getElementById('pengepul-view').classList.add('hidden');
+
+        if(menu === 'warga') {
+            document.getElementById('warga-view').classList.remove('hidden');
+        } else if(menu === 'pengepul') {
+            document.getElementById('pengepul-view').classList.remove('hidden');
+            tampilkanDaftar(); // Render ulang daftar setiap pengepul masuk
+        } else {
+            document.getElementById('home-view').classList.remove('hidden');
+        }
+    }
+
+    // Fitur Inti 1: Warga Mengirim Formulir
+    function kirimPermintaan() {
+        const jenis = document.getElementById('jenisSampah').value;
+        const berat = document.getElementById('beratSampah').value;
+        const alamat = document.getElementById('alamatRumah').value;
+
+        // Validasi input kosong
+        if(berat === '' || alamat === '') {
+            alert("Berat dan alamat wajib diisi!");
+            return;
+        }
+
+        const dataBaru = {
+            id: Date.now(), // Buat ID unik berdasarkan waktu
+            jenis: jenis,
+            berat: berat,
+            alamat: alamat,
+            status: "Menunggu"
+        };
+
+        // Simpan ke "database"
+        databasePermintaan.push(dataBaru);
+        localStorage.setItem('dataSampah', JSON.stringify(databasePermintaan));
+
+        alert("Permintaan berhasil dikirim ke Pengepul!");
+        
+        // Bersihkan formulir
+        document.getElementById('beratSampah').value = '';
+        document.getElementById('alamatRumah').value = '';
+        pilihMenu('home');
+    }
+
+    // Fitur Inti 2: Menampilkan Daftar untuk Pengepul
+    function tampilkanDaftar() {
+        const wadahDaftar = document.getElementById('daftarPermintaan');
+        wadahDaftar.innerHTML = ''; // Kosongkan daftar sebelum dirender ulang
+
+        if(databasePermintaan.length === 0) {
+            wadahDaftar.innerHTML = '<p style="text-align:center;">Belum ada permintaan hari ini.</p>';
+            return;
+        }
+
+        // Looping data untuk membuat kartu permintaan
+        databasePermintaan.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = item.status === "Sudah Diambil" ? 'card selesai' : 'card';
+            
+            card.innerHTML = `
+                <p><strong>Jenis:</strong> ${item.jenis} (${item.berat} kg)</p>
+                <p><strong>Alamat:</strong> ${item.alamat}</p>
+                <p><strong>Status:</strong> <span class="status-badge">${item.status}</span></p>
+                ${item.status === "Menunggu" ? `<button onclick="ubahStatus(${index})">Tandai Sudah Diambil</button>` : ''}
+            `;
+            wadahDaftar.appendChild(card);
+        });
+    }
+
+    // Fitur Inti 3: Pengepul Mengubah Status
+    function ubahStatus(index) {
+        databasePermintaan[index].status = "Sudah Diambil";
+        localStorage.setItem('dataSampah', JSON.stringify(databasePermintaan)); // Update "database"
+        tampilkanDaftar(); // Perbarui tampilan
+    }
+</script>
+
+</body>
+</html>
